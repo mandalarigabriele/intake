@@ -64,6 +64,10 @@ describe("OAuth for the Intake MCP server", () => {
     const { app } = await setup();
     const resource = (await app.inject({ method: "GET", url: "/.well-known/oauth-protected-resource" })).json();
     expect(resource).toMatchObject({ resource: `${BASE}/mcp`, authorization_servers: [BASE] });
+    // The path-specific address must answer with the same JSON, not with the app's page
+    const byPath = await app.inject({ method: "GET", url: "/.well-known/oauth-protected-resource/mcp" });
+    expect(byPath.headers["content-type"]).toContain("application/json");
+    expect(byPath.json()).toEqual(resource);
     const server = (await app.inject({ method: "GET", url: "/.well-known/oauth-authorization-server" })).json();
     expect(server).toMatchObject({ issuer: BASE, authorization_endpoint: `${BASE}/oauth/authorize`, token_endpoint: `${BASE}/oauth/token`, registration_endpoint: `${BASE}/oauth/register`, code_challenge_methods_supported: ["S256"] });
   });
