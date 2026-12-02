@@ -39,6 +39,12 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((value) => value?.trim() || undefined),
+  /** Bearer token of the Intake MCP server (/mcp, read-only tools for Claude); the server is off without it. */
+  INTAKE_MCP_TOKEN: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() || undefined)
+    .pipe(z.string().min(32, "must be at least 32 characters").optional()),
   /** Address used for "Apri in openGym" links when OPENGYM_URL is an internal one; defaults to OPENGYM_URL. */
   OPENGYM_PUBLIC_URL: z
     .string()

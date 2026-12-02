@@ -15,6 +15,8 @@ import { NutritionBackups } from "./services/nutritionBackups.js";
 import { MealRecognizer } from "./services/mealRecognition.js";
 import { NeedsAdvisor } from "./services/needsAdvisor.js";
 import { PlanGenerator } from "./services/planGenerator.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { registerIntakeTools } from "./mcp/intakeTools.js";
 import { PlanDishSaver } from "./services/planDishSaver.js";
 import { WebPushSender, vapidKeys } from "./services/webPush.js";
 
@@ -134,6 +136,17 @@ const app = await buildApp({
   },
   // "Alternativa" in the Timeline and Oggi: the same model and generator, only for today's meal
   dayAlternative: { api, plans: services.plans, store: services.planGeneration, generator: planGenerator },
+  // The Intake MCP server for Claude (read-only tools, /mcp); off unless INTAKE_MCP_TOKEN is set
+  intakeMcp: config.INTAKE_MCP_TOKEN
+    ? {
+        token: config.INTAKE_MCP_TOKEN,
+        createServer: () => {
+          const server = new McpServer({ name: "intake", version: "0.1.0" });
+          registerIntakeTools(server, { api, plans: services.plans });
+          return server;
+        },
+      }
+    : undefined,
   foods: { api },
   weekApi: api,
   weekHealth: health,

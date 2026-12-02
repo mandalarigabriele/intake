@@ -27,6 +27,7 @@ import { profileRoutes, type ProfileRoutesOptions } from "./routes/profile.js";
 import { needsRoutes, type NeedsRoutesOptions } from "./routes/needs.js";
 import { dayAlternativeRoutes, type DayAlternativeRoutesOptions } from "./routes/dayAlternative.js";
 import { foodRoutes, type FoodRoutesOptions } from "./routes/foods.js";
+import { intakeMcpRoutes, type IntakeMcpRoutesOptions } from "./routes/intakeMcp.js";
 import { planGenerationRoutes, type PlanGenerationRoutesOptions } from "./routes/planGeneration.js";
 import { authRoutes } from "./routes/auth.js";
 import { healthRoutes } from "./routes/health.js";
@@ -87,6 +88,8 @@ export interface AppOptions {
   /** "Genera con l'IA" in Piano (part Pasti da foto). */
   planGeneration?: Omit<PlanGenerationRoutesOptions, "requireOwner">;
   foods?: Omit<FoodRoutesOptions, "requireOwner">;
+  /** The Intake MCP server (/mcp) for Claude; off without a token. */
+  intakeMcp?: Omit<IntakeMcpRoutesOptions, "requireOwner">;
   dayAlternative?: Omit<DayAlternativeRoutesOptions, "requireOwner">;
   /** Meal plan storage; registered together with `api`. */
   plans?: PlanStore;
@@ -215,6 +218,10 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     }
     if (options.dayAlternative) {
       await app.register(dayAlternativeRoutes, { prefix: "/api", ...options.dayAlternative, requireOwner });
+    }
+    // Not behind the owner cookie: the endpoint checks its own bearer token (docs/intake-mcp.md)
+    if (options.intakeMcp) {
+      await app.register(intakeMcpRoutes, options.intakeMcp);
     }
     if (options.foods) {
       await app.register(foodRoutes, { prefix: "/api", ...options.foods, requireOwner });

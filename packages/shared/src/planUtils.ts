@@ -1,3 +1,4 @@
+import type { PlannedEntry } from "./api.js";
 import { WEEKDAYS, type FixedPlannedMeal, type MealPlan, type MealTypeValue, type PlannedDay, type PlannedFood, type PlannedMeal, type Weekday } from "./mealPlan.js";
 
 /** Weekday of a YYYY-MM-DD date (calendar arithmetic, no timezone involved). */
@@ -104,4 +105,15 @@ export function planAverages(plan: MealPlan): { kcal: number | null; protein: nu
   const kcal = average(totals.map((t) => t.kcal));
   const protein = average(totals.map((t) => t.protein));
   return kcal === null && protein === null ? null : { kcal, protein };
+}
+
+/**
+ * The next planned meal of today that is neither logged nor skipped; a passed one that is still to
+ * log comes first (docs/design/DESIGN.md, "Today (summary)").
+ */
+export function nextMeals(planned: PlannedEntry[]): [PlannedEntry | undefined, PlannedEntry | undefined] {
+  const open = planned.filter((p) => p.status === "todo" || p.status === "planned").sort((a, b) => a.time.localeCompare(b.time));
+  const next = open.find((p) => p.status === "todo") ?? open[0];
+  const after = next ? open.find((p) => p !== next && p.time >= next.time) : undefined;
+  return [next, after];
 }
