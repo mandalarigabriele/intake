@@ -72,6 +72,21 @@ describe("OAuth for the Intake MCP server", () => {
     expect(server).toMatchObject({ issuer: BASE, authorization_endpoint: `${BASE}/oauth/authorize`, token_endpoint: `${BASE}/oauth/token`, registration_endpoint: `${BASE}/oauth/register`, code_challenge_methods_supported: ["S256"] });
   });
 
+  it("answers the browser of claude.ai: cross-origin access to the metadata, the registration and /mcp", async () => {
+    const { app } = await setup();
+    const origin = { origin: "https://claude.ai" };
+    const metadata = await app.inject({ method: "GET", url: "/.well-known/oauth-protected-resource/mcp", headers: origin });
+    expect(metadata.headers["access-control-allow-origin"]).toBe("*");
+    const preflight = await app.inject({ method: "OPTIONS", url: "/oauth/register", headers: { ...origin, "access-control-request-method": "POST", "access-control-request-headers": "content-type" } });
+    expect(preflight.statusCode).toBe(204);
+    expect(preflight.headers["access-control-allow-origin"]).toBe("*");
+    expect(preflight.headers["access-control-allow-headers"]).toContain("content-type");
+    const mcpPreflight = await app.inject({ method: "OPTIONS", url: "/mcp", headers: origin });
+    expect(mcpPreflight.statusCode).toBe(204);
+    const unauthorized = await app.inject({ method: "POST", url: "/mcp", headers: { ...origin, accept: "application/json, text/event-stream" }, payload: {} });
+    expect(unauthorized.headers["access-control-expose-headers"]).toContain("www-authenticate");
+  });
+
   it("registers a client only with https or a local redirect address", async () => {
     const { app } = await setup();
     expect((await app.inject({ method: "POST", url: "/oauth/register", payload: { redirect_uris: ["http://evil.example/cb"] } })).statusCode).toBe(400);
