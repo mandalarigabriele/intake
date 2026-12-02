@@ -3,6 +3,7 @@ import { mealPlanSchema } from "@intake/shared";
 import { describe, expect, it, vi } from "vitest";
 import { buildApp } from "../src/app.js";
 import { openDatabase } from "../src/db/database.js";
+import { OAuthStore } from "../src/db/oauthStore.js";
 import { PlanStore } from "../src/db/planStore.js";
 import { parseGoalProgress } from "../src/parsers/goalProgress.js";
 import { parseMeals } from "../src/parsers/meals.js";
@@ -44,7 +45,7 @@ async function call(app: Awaited<ReturnType<typeof buildApp>>, body: object, tok
 describe("Intake MCP server", () => {
   it("answers 401 without the token or with a wrong one, and is off when no token is configured", async () => {
     const { plans, api } = setup();
-    const app = await buildApp({ auth: authOptions(), intakeMcp: { token: TOKEN, createServer: () => { const s = new McpServer({ name: "intake", version: "0.1.0" }); registerIntakeTools(s, { api, plans }); return s; } } });
+    const app = await buildApp({ auth: authOptions(), intakeMcp: { baseUrl: "https://intake.example.com", oauth: new OAuthStore(openDatabase(":memory:")), token: TOKEN, createServer: () => { const s = new McpServer({ name: "intake", version: "0.1.0" }); registerIntakeTools(s, { api, plans }); return s; } } });
     const init = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } };
     expect((await app.inject({ method: "POST", url: "/mcp", payload: init })).statusCode).toBe(401);
     expect((await call(app, init, "wrong")).statusCode).toBe(401);
@@ -54,7 +55,7 @@ describe("Intake MCP server", () => {
 
   it("lists the read-only tools and answers next_meal, day_plan and day_totals from the plan and Nutrition", async () => {
     const { plans, api } = setup();
-    const app = await buildApp({ auth: authOptions(), intakeMcp: { token: TOKEN, createServer: () => { const s = new McpServer({ name: "intake", version: "0.1.0" }); registerIntakeTools(s, { api, plans }); return s; } } });
+    const app = await buildApp({ auth: authOptions(), intakeMcp: { baseUrl: "https://intake.example.com", oauth: new OAuthStore(openDatabase(":memory:")), token: TOKEN, createServer: () => { const s = new McpServer({ name: "intake", version: "0.1.0" }); registerIntakeTools(s, { api, plans }); return s; } } });
     const list = (await call(app, { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} })).json();
     const names = list.result?.tools?.map((t: { name: string }) => t.name) ?? [];
     expect(names.sort()).toEqual(["day_plan", "day_totals", "next_meal"]);
@@ -81,7 +82,7 @@ describe("Intake MCP server", () => {
 
   it("works with the MCP client of the SDK over a real HTTP connection, the way Claude connects", async () => {
     const { plans, api } = setup();
-    const app = await buildApp({ auth: authOptions(), intakeMcp: { token: TOKEN, createServer: () => { const s = new McpServer({ name: "intake", version: "0.1.0" }); registerIntakeTools(s, { api, plans }); return s; } } });
+    const app = await buildApp({ auth: authOptions(), intakeMcp: { baseUrl: "https://intake.example.com", oauth: new OAuthStore(openDatabase(":memory:")), token: TOKEN, createServer: () => { const s = new McpServer({ name: "intake", version: "0.1.0" }); registerIntakeTools(s, { api, plans }); return s; } } });
     const address = await app.listen({ port: 0, host: "127.0.0.1" });
     try {
       const client = new Client({ name: "test-client", version: "0.0.0" });

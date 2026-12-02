@@ -88,8 +88,8 @@ export interface AppOptions {
   /** "Genera con l'IA" in Piano (part Pasti da foto). */
   planGeneration?: Omit<PlanGenerationRoutesOptions, "requireOwner">;
   foods?: Omit<FoodRoutesOptions, "requireOwner">;
-  /** The Intake MCP server (/mcp) for Claude; off without a token. */
-  intakeMcp?: Omit<IntakeMcpRoutesOptions, "requireOwner">;
+  /** The Intake MCP server (/mcp) for Claude, with its OAuth endpoints. */
+  intakeMcp?: Omit<IntakeMcpRoutesOptions, "isOwner">;
   dayAlternative?: Omit<DayAlternativeRoutesOptions, "requireOwner">;
   /** Meal plan storage; registered together with `api`. */
   plans?: PlanStore;
@@ -221,7 +221,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     }
     // Not behind the owner cookie: the endpoint checks its own bearer token (docs/intake-mcp.md)
     if (options.intakeMcp) {
-      await app.register(intakeMcpRoutes, options.intakeMcp);
+      await app.register(intakeMcpRoutes, { ...options.intakeMcp, isOwner: (request) => cookies.getUser(request)?.email === ownerEmail });
     }
     if (options.foods) {
       await app.register(foodRoutes, { prefix: "/api", ...options.foods, requireOwner });

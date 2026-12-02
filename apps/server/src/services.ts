@@ -16,6 +16,7 @@ import { NeedsStore } from "./db/needsStore.js";
 import { PlanGenerationStore } from "./db/planGenerationStore.js";
 import { PlanStore } from "./db/planStore.js";
 import { DishGroupStore } from "./db/dishGroupStore.js";
+import { OAuthStore } from "./db/oauthStore.js";
 import { DishStore } from "./db/dishStore.js";
 import { MealCourseStore } from "./db/mealCourseStore.js";
 import { ReminderStore } from "./db/reminderStore.js";
@@ -27,6 +28,7 @@ export interface Services {
   secrets: SecretStore;
   plans: PlanStore;
   dishGroups: DishGroupStore;
+  oauth: OAuthStore;
   dishes: DishStore;
   mealCourses: MealCourseStore;
   reminders: ReminderStore;
@@ -60,6 +62,7 @@ export function createServices(config: Config): Services {
     secrets,
     plans: new PlanStore(db),
     dishGroups: new DishGroupStore(db),
+    oauth: new OAuthStore(db),
     dishes: new DishStore(db),
     mealCourses: new MealCourseStore(db),
     reminders: new ReminderStore(db),
