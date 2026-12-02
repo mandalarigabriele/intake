@@ -35,7 +35,34 @@ const bearerOf = (request: FastifyRequest): string => {
  * Access: the optional static token, or an OAuth access token granted to the owner. Stateless: every request gets its
  * own server and transport. Not behind the owner's cookie. docs/intake-mcp.md
  */
+/** Paths a browser-based client (claude.ai) calls directly: they must answer the browser's cross-origin requests. */
+const CORS_PATHS = [
+  "/.well-known/oauth-protected-resource",
+  "/.well-known/oauth-protected-resource/mcp",
+  "/.well-known/oauth-authorization-server",
+  "/oauth/register",
+  "/oauth/token",
+  "/mcp",
+];
+
 export const intakeMcpRoutes: FastifyPluginAsync<IntakeMcpRoutesOptions> = async (app, { baseUrl, token, oauth, isOwner, createServer }) => {
+  // Cross-origin access: these endpoints are public by design (metadata, registration) or check their own credentials
+  // (token, /mcp), so any origin may call them. Without it the browser of claude.ai blocks the answers.
+  app.addHook("onRequest", async (request, reply) => {
+    if (!CORS_PATHS.includes(request.url.split("?")[0]!)) return;
+    reply.header("access-control-allow-origin", "*");
+    reply.header("access-control-expose-headers", "www-authenticate, mcp-session-id");
+    if (request.method === "OPTIONS") {
+      reply.header("access-control-allow-methods", "GET, POST, DELETE, OPTIONS");
+      reply.header("access-control-allow-headers", "authorization, content-type, accept, mcp-session-id, mcp-protocol-version, last-event-id");
+      reply.header("access-control-max-age", "600");
+      return reply.code(204).send();
+    }
+  });
+  for (const url of CORS_PATHS) {
+    app.route({ method: "OPTIONS", url, handler: async (_request, reply) => reply.code(204).send() });
+  }
+
   await app.register(oauthRoutes, { baseUrl, store: oauth, isOwner });
 
   app.route({
