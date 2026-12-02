@@ -1,4 +1,4 @@
-import type { DayView, PlannedEntry } from "@intake/shared";
+import { nextMeals, type DayView, type PlannedEntry } from "@intake/shared";
 import { useId, useState } from "react";
 import { Link } from "wouter";
 import { useLogPlanned, useSkipPlanned } from "../api/queries";
@@ -18,16 +18,6 @@ export function etaLabel(mealTime: string, now: string): string {
   return diff >= 0 ? t.nextMeal.inTime(text) : t.nextMeal.ago(text);
 }
 
-/**
- * The next planned meal of today that is neither logged nor skipped; a passed one that is still to
- * log comes first (docs/design/DESIGN.md, "Today (summary)").
- */
-export function nextMeals(planned: PlannedEntry[]): [PlannedEntry | undefined, PlannedEntry | undefined] {
-  const open = planned.filter((p) => p.status === "todo" || p.status === "planned").sort((a, b) => a.time.localeCompare(b.time));
-  const next = open.find((p) => p.status === "todo") ?? open[0];
-  const after = next ? open.find((p) => p !== next && p.time >= next.time) : undefined;
-  return [next, after];
-}
 
 interface Props {
   view: DayView;
