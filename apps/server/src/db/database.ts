@@ -130,6 +130,26 @@ const MIGRATIONS: string[] = [
    )`,
   // Other names of a dish: plan dishes merged into it ("Unisci", docs/plan-dishes.md)
   `ALTER TABLE dish_meta ADD COLUMN aliases TEXT`,
+  // OAuth for the Intake MCP server (docs/intake-mcp.md): registered clients, one-time codes, access and refresh tokens (hashed)
+  `CREATE TABLE oauth_clients (
+     client_id TEXT PRIMARY KEY,
+     name TEXT NOT NULL,
+     redirect_uris TEXT NOT NULL,
+     created_at INTEGER NOT NULL
+   )`,
+  `CREATE TABLE oauth_codes (
+     code_hash TEXT PRIMARY KEY,
+     client_id TEXT NOT NULL,
+     redirect_uri TEXT NOT NULL,
+     code_challenge TEXT NOT NULL,
+     expires_at INTEGER NOT NULL
+   )`,
+  `CREATE TABLE oauth_tokens (
+     token_hash TEXT PRIMARY KEY,
+     kind TEXT NOT NULL,
+     client_id TEXT NOT NULL,
+     expires_at INTEGER NOT NULL
+   )`,
 ];
 
 /** Opens (and migrates) the SQLite database. Pass ":memory:" for tests. */
