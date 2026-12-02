@@ -36,12 +36,16 @@ export const oauthRoutes: FastifyPluginAsync<OAuthRoutesOptions> = async (app, {
     done(null, Object.fromEntries(new URLSearchParams(body as string)));
   });
 
-  app.get("/.well-known/oauth-protected-resource", async () => ({
+  // The resource metadata is asked at the root and, for a resource with a path (/mcp), at the path-specific address
+  // (RFC 9728). Without the second one the request reaches the app's page and the client cannot connect.
+  const resourceMetadata = async () => ({
     resource: `${baseUrl}/mcp`,
     authorization_servers: [baseUrl],
     bearer_methods_supported: ["header"],
     scopes_supported: ["mcp"],
-  }));
+  });
+  app.get("/.well-known/oauth-protected-resource", resourceMetadata);
+  app.get("/.well-known/oauth-protected-resource/mcp", resourceMetadata);
 
   app.get("/.well-known/oauth-authorization-server", async () => ({
     issuer: baseUrl,
