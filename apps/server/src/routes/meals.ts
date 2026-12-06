@@ -153,6 +153,8 @@ export const mealRoutes: FastifyPluginAsync<MealRoutesOptions> = async (app, { a
       .safeParse(request.body);
     if (!body.success || !extra.success) return reply.code(400).send({ error: "Invalid meal" });
     if (extra.data.courses && extra.data.courses.reduce((s, c) => s + c.count, 0) !== (body.data.items?.length ?? -1)) return reply.code(400).send({ error: "Invalid meal" });
+    // Past days are fine (a dinner logged late); a future day is not
+    if (body.data.date > (await api.clock()).localDate) return reply.code(400).send({ error: "Future date" });
     const jpegs = (extra.data.photos ?? []).map(decodeJpeg);
     if (jpegs.some((jpeg) => jpeg === null)) return reply.code(400).send({ error: "Invalid photo" });
     const result = await api.logMeal({ ...updateMealFields(body.data), description: body.data.description, meal_type: body.data.type, idempotency_key: extra.data.idempotencyKey });

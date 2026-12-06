@@ -640,6 +640,8 @@ export const nl: Strings = {
     noMacros: "Geen waarden in het plan",
     otherFood: "ANDER ETEN",
     waterAdded: (amount: string) => `${amount} water geregistreerd.`,
+    pastDay: "Een maaltijd van een vorige dag: hij wordt op de gekozen datum geregistreerd, via een foto of beschrijving.",
+    pastNeedsAi: "Een maaltijd van een vorige dag registreren vereist Maaltijden via foto.",
   },
 
   newMeal: {
@@ -666,6 +668,7 @@ export const nl: Strings = {
     estimatedKcal: "geschatte kcal",
     type: "Soort maaltijd",
     time: "Tijd",
+    date: "Datum",
     foods: "HERKENDE VOEDINGSMIDDELEN",
     notVisible: "Geschat · niet zichtbaar",
     addFood: "+ Voedingsmiddel toevoegen",

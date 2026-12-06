@@ -6,7 +6,8 @@ import { t } from "../lib/strings";
 
 interface Props {
   user: User;
-  onAdd: () => void;
+  /** Opens the "+" sheet; a past day passes its date, so the meal is logged on that day */
+  onAdd: (pastDate?: string) => void;
 }
 
 /** Timeline: logged and planned meals, workouts and the night of the selected day, with the "now" marker for today. */
@@ -25,7 +26,7 @@ export function TimelinePage({ user, onAdd }: Props) {
   );
 }
 
-function DayTimeline({ view, selected, onAdd }: { view: DayView; selected: string; onAdd: () => void }) {
+function DayTimeline({ view, selected, onAdd }: { view: DayView; selected: string; onAdd: (pastDate?: string) => void }) {
   const logPlanned = useLogPlanned(selected);
   const skipPlanned = useSkipPlanned(selected);
   const workouts = useWorkouts(view.date, view.date);
@@ -44,7 +45,7 @@ function DayTimeline({ view, selected, onAdd }: { view: DayView; selected: strin
       onSkipPlanned={(entry, skip) => skipPlanned.mutate({ date: view.date, planId: entry.planId, index: entry.index, skip })}
       loggingPlanned={pending ? (view.planned.find((p) => p.planId === pending.planId && p.index === pending.index) ?? null) : null}
       logFailed={logPlanned.isError}
-      onOther={onAdd}
+      onOther={() => onAdd(view.isToday ? undefined : view.date)}
     />
   );
 }

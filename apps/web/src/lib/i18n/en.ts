@@ -640,6 +640,8 @@ export const en: Strings = {
     noMacros: "No values in the plan",
     otherFood: "OTHER FOOD",
     waterAdded: (amount: string) => `${amount} of water logged.`,
+    pastDay: "A meal of a past day: it is logged on the chosen date, from a photo or a description.",
+    pastNeedsAi: "Logging a meal of a past day needs Pasti da foto.",
   },
 
   newMeal: {
@@ -666,6 +668,7 @@ export const en: Strings = {
     estimatedKcal: "estimated kcal",
     type: "Meal type",
     time: "Time",
+    date: "Date",
     foods: "RECOGNIZED FOODS",
     notVisible: "Estimated · not visible",
     addFood: "+ Add food",

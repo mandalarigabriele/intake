@@ -640,6 +640,8 @@ export const it = {
     noMacros: "Senza valori nel piano",
     otherFood: "ALTRO CIBO",
     waterAdded: (amount: string) => `${amount} di acqua registrati.`,
+    pastDay: "Pasto di un giorno passato: si registra nella data scelta, con foto o descrizione.",
+    pastNeedsAi: "Per registrare un pasto di un giorno passato serve Pasti da foto.",
   },
 
   newMeal: {
@@ -666,6 +668,7 @@ export const it = {
     estimatedKcal: "kcal stimate",
     type: "Tipo di pasto",
     time: "Orario",
+    date: "Data",
     foods: "ALIMENTI RICONOSCIUTI",
     notVisible: "Stimato · non visibile",
     addFood: "+ Aggiungi alimento",

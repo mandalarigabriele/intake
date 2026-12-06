@@ -235,6 +235,17 @@ describe("recognize and create routes", () => {
 
     const missingKey = await app.inject({ method: "POST", url: "/api/meals", headers, payload: { date: "2026-11-19", time: "13:05", type: "lunch", description: "x", totals: { kcal: 1, protein: 0, carbs: 0, fat: 0 } } });
     expect(missingKey.statusCode).toBe(400);
+
+    // A past day is logged on that date (a dinner of yesterday, late); a future day is refused before Nutrition is called
+    api.logMeal.mockClear();
+    api.logMeal.mockResolvedValueOnce({ id: "past-meal-id" });
+    const pastDay = { type: "dinner", description: "Cena", time: "20:30", totals: { kcal: 400, protein: 20, carbs: 40, fat: 15 } };
+    const yesterday = await app.inject({ method: "POST", url: "/api/meals", headers, payload: { ...pastDay, date: "2026-11-18", idempotencyKey: "past-meal-12345" } });
+    expect(yesterday.statusCode).toBe(201);
+    expect(JSON.stringify(api.logMeal.mock.calls[0])).toContain("2026-11-18");
+    const tomorrow = await app.inject({ method: "POST", url: "/api/meals", headers, payload: { ...pastDay, date: "2026-11-20", idempotencyKey: "future-meal-1234" } });
+    expect(tomorrow.statusCode).toBe(400);
+    expect(api.logMeal).toHaveBeenCalledTimes(1);
   });
 
   const jpegOf = (n: number) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, n)]);

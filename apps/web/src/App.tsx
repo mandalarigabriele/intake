@@ -56,9 +56,11 @@ function useRedirectNotice(): string | null {
 function Root() {
   const me = useMe();
   const notice = useRedirectNotice();
-  const [adding, setAdding] = useState(false);
-  const openAdd = useCallback(() => setAdding(true), []);
-  const closeAdd = useCallback(() => setAdding(false), []);
+  // `pastDate` is set when the sheet is opened for a past day from its Timeline
+  const [adding, setAdding] = useState<{ pastDate?: string } | null>(null);
+  // A click on a button passes its event here: only a date string counts
+  const openAdd = useCallback((pastDate?: string) => setAdding({ pastDate: typeof pastDate === "string" ? pastDate : undefined }), []);
+  const closeAdd = useCallback(() => setAdding(null), []);
 
   if (me.isPending) return <div className="page" aria-busy="true" />;
   if (!me.data) return <SignInPage notice={notice} />;
@@ -68,8 +70,8 @@ function Root() {
 interface SignedInProps {
   user: User;
   notice: string | null;
-  adding: boolean;
-  openAdd: () => void;
+  adding: { pastDate?: string } | null;
+  openAdd: (pastDate?: string) => void;
   closeAdd: () => void;
 }
 
@@ -143,7 +145,7 @@ function SignedIn({ user, notice, adding, openAdd, closeAdd }: SignedInProps) {
           <TodayPage user={user} notice={notice} onAdd={openAdd} />
         </Route>
       </Switch>
-      {adding && <AddSheet onClose={closeAdd} />}
+      {adding && <AddSheet onClose={closeAdd} pastDate={adding.pastDate} />}
     </AppShell>
   );
 }

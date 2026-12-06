@@ -1,6 +1,6 @@
 import { MEAL_PHOTOS_MAX, MEAL_TYPES, NUTRITION_MEAL_TYPES, type DayAlternative, type MealItem, type MealItemInput, type Nutrients, type NutritionMealType, type RecognizedItem, type RecognizedMeal, type SavedMeal } from "@intake/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { ApiError, newIdempotencyKey } from "../api/client";
 import { useCreateMeal, useDay, useFeatures, useRecognizeMeal, useSavedMeals } from "../api/queries";
 import { CloseIcon, SparklesIcon } from "../components/icons";
@@ -146,6 +146,12 @@ function typeForTime(time: string): NutritionMealType {
   return "dinner";
 }
 
+/** The day from the address (`?data=YYYY-MM-DD`, from a past day of the Timeline or the "+" sheet), if it is a date */
+const dateParam = (search: string): string | null => {
+  const value = new URLSearchParams(search).get("data");
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+};
+
 /** Message for a failed recognition (also used by "Aggiungi alimento" in Modifica pasto). */
 export function errorText(error: unknown): string {
   const code = error instanceof ApiError ? error.code : null;
@@ -182,6 +188,8 @@ export function NewMealPage({ initialMode, savedId, fromAlternative = false }: {
   const [result, setResult] = useState<RecognizedMeal | null>(null);
   const [items, setItems] = useState<Draft[]>([]);
   const [time, setTime] = useState<string | null>(null);
+  const search = useSearch();
+  const [pickedDate, setPickedDate] = useState<string | null>(() => dateParam(search));
   const [type, setType] = useState<NutritionMealType | null>(null);
   // Courses (docs/courses.md): their names and what each one is; one unnamed course while the meal is one dish
   const [courses, setCourses] = useState<Array<{ name: string; text: string }>>([{ name: "", text: "" }]);
@@ -190,7 +198,10 @@ export function NewMealPage({ initialMode, savedId, fromAlternative = false }: {
 
   const clock = day.data?.clock;
   const nowTime = clock ? clock.localTime.slice(0, 5) : null;
-  const mealTime = time ?? nowTime ?? "12:00";
+  // The meal's day: a past one from the address or the date field; a future one falls back to today
+  const mealDate = clock ? (pickedDate && pickedDate <= clock.localDate ? pickedDate : clock.localDate) : null;
+  const isPast = Boolean(clock && mealDate && mealDate < clock.localDate);
+  const mealTime = time ?? (isPast ? "12:00" : (nowTime ?? "12:00"));
   const mealType = type ?? typeForTime(mealTime);
 
   const totals = useMemo(
@@ -342,14 +353,14 @@ export function NewMealPage({ initialMode, savedId, fromAlternative = false }: {
   const name = favoriteName ?? result?.description.slice(0, 100) ?? "";
 
   function log() {
-    if (!clock || !result || items.length === 0) return;
+    if (!clock || !mealDate || !result || items.length === 0) return;
     // The foods in the order of their courses, so each course is a run of consecutive foods
     const ordered = groups.flatMap((group) => group.items);
     const inputs = allOrNone(ordered.map((item) => ({ name: item.name, quantity: round(item.amount, 2), unit: item.unit, nutrients: nutrientsOf(item) })));
     const description = multi ? groups.map((g) => g.text || g.items.map((i) => i.name).join(", ")).join(" + ").slice(0, 2000) : result.description || ordered.map((i) => i.name).join(", ");
     create.mutate(
       {
-        date: clock.localDate,
+        date: mealDate,
         time: mealTime,
         type: mealType,
         description,
@@ -531,6 +542,10 @@ export function NewMealPage({ initialMode, savedId, fromAlternative = false }: {
       </div>
 
       <div className="form-card">
+        <label className="form-row">
+          <span>{t.newMeal.date}</span>
+          <input type="date" value={mealDate ?? ""} max={clock?.localDate} onChange={(e) => e.target.value && setPickedDate(e.target.value)} aria-label={t.newMeal.date} />
+        </label>
         <label className="form-row">
           <span>{t.newMeal.time}</span>
           <input type="time" value={mealTime} onChange={(e) => setTime(e.target.value)} aria-label={t.newMeal.time} />
