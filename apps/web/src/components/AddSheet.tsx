@@ -30,6 +30,8 @@ function RowIcon({ path }: { path: string }) {
 
 interface Props {
   onClose: () => void;
+  /** A past day (from its Timeline): only the meals from a photo or a description, logged on that date */
+  pastDate?: string;
 }
 
 const WATER_AMOUNTS = [200, 250];
@@ -50,7 +52,9 @@ function ChevronIcon({ open }: { open: boolean }) {
  * "Aggiungi" sheet opened by the + button: a bottom sheet on phones, a centered dialog on wider screens.
  * Water shortcuts (when Acqua is on), today's plan meals not yet logged, then favorites, recent meals and the other ways to add food.
  */
-export function AddSheet({ onClose }: Props) {
+export function AddSheet({ onClose, pastDate }: Props) {
+  const past = Boolean(pastDate);
+  const dateQuery = past ? `?data=${pastDate}` : "";
   const addWater = useAddWater("today");
   const water = useFeature("water");
   const recognition = useFeatures().data?.recognition ?? false;
@@ -87,9 +91,12 @@ export function AddSheet({ onClose }: Props) {
           </button>
         </div>
 
+        {past && <p className="sheet-note">{t.addSheet.pastDay}</p>}
+        {past && !recognition && <p className="sheet-note">{t.addSheet.pastNeedsAi}</p>}
+
         {recognition && (
           <div className="capture-tiles">
-            <Link href="/pasto/nuovo" className="capture-tile" data-primary onClick={onClose}>
+            <Link href={`/pasto/nuovo${dateQuery}`} className="capture-tile" data-primary onClick={onClose}>
               <span className="ai-badge" aria-hidden="true">
                 <SparklesIcon size={16} />
               </span>
@@ -102,7 +109,7 @@ export function AddSheet({ onClose }: Props) {
                 <span className="capture-tile-hint">{t.newMeal.photoHint}</span>
               </span>
             </Link>
-            <Link href="/pasto/nuovo/testo" className="capture-tile" onClick={onClose}>
+            <Link href={`/pasto/nuovo/testo${dateQuery}`} className="capture-tile" onClick={onClose}>
               <span className="ai-badge" aria-hidden="true">
                 <SparklesIcon size={16} />
               </span>
@@ -118,7 +125,7 @@ export function AddSheet({ onClose }: Props) {
           </div>
         )}
 
-        {water && (
+        {!past && water && (
           <div className="sheet-water">
             {WATER_AMOUNTS.map((amount, i) => (
               <button
@@ -134,9 +141,9 @@ export function AddSheet({ onClose }: Props) {
             ))}
           </div>
         )}
-        {water && addWater.isError && <p className="error-text">{t.errors.waterFailed}</p>}
+        {!past && water && addWater.isError && <p className="error-text">{t.errors.waterFailed}</p>}
 
-        {planMeals.length > 0 && today.data && (
+        {!past && planMeals.length > 0 && today.data && (
           <>
             <span className="sheet-section">{t.addSheet.fromPlan}</span>
             <div className="sheet-list">
@@ -164,6 +171,7 @@ export function AddSheet({ onClose }: Props) {
           </>
         )}
 
+        {!past && (<>
         <span className="sheet-section">{t.addSheet.otherFood}</span>
         <div className="sheet-list">
           {saved.data && saved.data.length > 0 ? (
@@ -231,6 +239,7 @@ export function AddSheet({ onClose }: Props) {
             </a>
           )}
         </div>
+        </>)}
       </div>
     </Scrim>
   );
